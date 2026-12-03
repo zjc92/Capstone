@@ -1,0 +1,21 @@
+{
+  "required" : [ "lead_id", "messaging_session_id" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "lead_id" : {
+      "title" : "Lead Id",
+      "description" : "The Lead record ID returned by CreateSalesLeadRecord. Filled automatically.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "messaging_session_id" : {
+      "title" : "Messaging Session Id",
+      "description" : "Current messaging session. Filled from the channel. Do not ask the guest.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

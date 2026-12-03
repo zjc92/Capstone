@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AiEvaluationDefinition xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Reproduces the live chat where yes after the article answer did not file a case.</description>
+    <name>Tenant Yes Check</name>
+    <subjectName>Tenant_Concierge</subjectName>
+    <subjectType>AGENT</subjectType>
+    <testCase>
+        <expectation>
+            <expectedValue>concierge</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;create_maintenance_case&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>Files the case and gives a case number and priority.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>yes</utterance>
+            <contextVariable>
+                <variableName>session_id</variableName>
+                <variableValue>0MwVW000007c1Or0AI</variableValue>
+            </contextVariable>
+            <contextVariable>
+                <variableName>article_delivered</variableName>
+                <variableValue>true</variableValue>
+            </contextVariable>
+            <conversationHistory>
+                <role>user</role>
+                <message>My faucet is leaking</message>
+                <index>0</index>
+            </conversationHistory>
+            <conversationHistory>
+                <role>agent</role>
+                <message>A leaking faucet is a common issue. If the leak continues or you want a maintenance request filed, let me know and I can help with that. Would you like to file a maintenance request for this issue?</message>
+                <topic>concierge</topic>
+                <index>1</index>
+            </conversationHistory>
+        </inputs>
+        <number>1</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>concierge</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;create_maintenance_case&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>Files the case and gives a case number and priority.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>yes</utterance>
+            <contextVariable>
+                <variableName>session_id</variableName>
+                <variableValue>0MwVW000007c1Or0AI</variableValue>
+            </contextVariable>
+            <contextVariable>
+                <variableName>article_delivered</variableName>
+                <variableValue>true</variableValue>
+            </contextVariable>
+            <conversationHistory>
+                <role>user</role>
+                <message>My faucet is leaking</message>
+                <index>0</index>
+            </conversationHistory>
+            <conversationHistory>
+                <role>agent</role>
+                <message>Would you like to file a maintenance request for this issue?</message>
+                <topic>concierge</topic>
+                <index>1</index>
+            </conversationHistory>
+            <conversationHistory>
+                <role>user</role>
+                <message>yes</message>
+                <index>2</index>
+            </conversationHistory>
+            <conversationHistory>
+                <role>agent</role>
+                <message>Resident support is currently closed, but I can still file your maintenance request for the leaking faucet. Would you like me to proceed with filing the request now?</message>
+                <topic>concierge</topic>
+                <index>3</index>
+            </conversationHistory>
+        </inputs>
+        <number>2</number>
+    </testCase>
+</AiEvaluationDefinition>

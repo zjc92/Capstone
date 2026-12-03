@@ -55,8 +55,70 @@
         <nameSegment>routeWork</nameSegment>
         <versionString>2.0.0</versionString>
     </actionCalls>
+    <actionCalls>
+        <name>Send_Transfer_Notice</name>
+        <label>Send Transfer Notice</label>
+        <locationX>600</locationX>
+        <locationY>324</locationY>
+        <actionName>sendConversationMessages</actionName>
+        <actionType>sendConversationMessages</actionType>
+        <connector>
+            <targetReference>Lookup_Leasing_Showings</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Lookup_Leasing_Showings</targetReference>
+        </faultConnector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>messageDefinitionName</name>
+            <value>
+                <stringValue>Leasing_Transfer_Notice</stringValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>requestType</name>
+            <value>
+                <stringValue>SendNotificationMessages</stringValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>isEnforceMessagingChannelConsent</name>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>allowedSessionStatus</name>
+            <value>
+                <stringValue>Any</stringValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>messagingEndUserIds</name>
+            <value>
+                <elementReference>end_user_ids</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>sendConversationMessages</nameSegment>
+    </actionCalls>
     <apiVersion>68.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
+    <assignments>
+        <name>Collect_End_User</name>
+        <label>Collect End User</label>
+        <locationX>600</locationX>
+        <locationY>216</locationY>
+        <assignmentItems>
+            <assignToReference>end_user_ids</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <elementReference>Lookup_Messaging_Session.MessagingEndUserId</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Send_Transfer_Notice</targetReference>
+        </connector>
+    </assignments>
     <description>Omni-Channel routing flow. Sends an escalated leasing conversation to the Leasing Showings queue.</description>
     <interviewLabel>Route Leasing Showing {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Route Leasing Showing</label>
@@ -95,15 +157,48 @@
         <object>Group</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
+    <recordLookups>
+        <name>Lookup_Messaging_Session</name>
+        <label>Lookup Messaging Session</label>
+        <locationX>600</locationX>
+        <locationY>108</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Collect_End_User</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Lookup_Leasing_Showings</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>MessagingSession</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>MessagingEndUserId</queriedFields>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
     <runInMode>DefaultMode</runInMode>
     <start>
         <locationX>50</locationX>
         <locationY>0</locationY>
         <connector>
-            <targetReference>Lookup_Leasing_Showings</targetReference>
+            <targetReference>Lookup_Messaging_Session</targetReference>
         </connector>
     </start>
     <status>Active</status>
+    <variables>
+        <name>end_user_ids</name>
+        <dataType>String</dataType>
+        <isCollection>true</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
     <variables>
         <name>recordId</name>
         <dataType>String</dataType>

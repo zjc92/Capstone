@@ -32,7 +32,7 @@ config:
 knowledge:
     citations_url: ""
     rag_feature_config_id: "ARFPC_1JDVW000001flGv4AI"
-    citations_enabled: True
+    citations_enabled: False
 
 language:
     default_locale: "en_US"
@@ -125,6 +125,8 @@ variables:
         description: "Exact result_message from Order Key Fob."
     issue_type: mutable string = "Other"
         description: "FaucetLeak, NoPower, or Other. Set by Classify Issue Type before the case is filed."
+    last_problem_message: mutable string = ""
+        description: "The resident's most recent maintenance message. Used to file the case when they later reply yes."
     filed_case_number: mutable string = ""
         description: "Case number returned by Create Maintenance Case. Empty until that flow files a case."
     filed_case_priority: mutable string = ""
@@ -267,6 +269,9 @@ subagent concierge:
                 run @actions.classify_resident_request
                     with "Input:Resident_Message" = @system_variables.user_input
                     set @variables.request_kind = @outputs.promptResponse
+            if @variables.handoff_due == True and @variables.request_kind != "confirm" and @variables.request_kind != "human" and @variables.request_kind != "decline":
+                set @variables.handoff_due = False
+                set @variables.handoff_pending = False
             if @variables.handoff_due == True and @variables.request_kind == "decline":
                 set @variables.handoff_due = False
                 set @variables.handoff_pending = False
@@ -396,11 +401,28 @@ subagent concierge:
             if @variables.apartment_id != "" and @variables.is_valid_user == True and @variables.is_active_tenant == True and @variables.keyfob_offered == True and @variables.place_keyfob_now != True and @variables.keyfob_declined != True:
                 | Say exactly this and add nothing else: The resident handbook lists a $75 lost key fob replacement fee. It does not publish a price for a newer-version upgrade. Reply yes to place the order.
                   Do not search articles. Do not offer a maintenance request. Do not place the order on this turn. Do not change the price.
-            if @variables.apartment_id != "" and @variables.is_valid_user == True and @variables.is_active_tenant == True and @variables.request_kind == "confirm" and @variables.place_keyfob_now != True and @variables.keyfob_offered != True and @variables.case_allowed == True:
-                | The resident confirmed the maintenance request after the article answer. Call create_maintenance_case on this turn.
-                  Pass issue_type as FaucetLeak, NoPower, or Other from the earlier message. Write the description from the resident's earlier words. Do not choose the priority.
-                  Repeat the case number and priority from the action. If recommend_replacement is true, say replacement is recommended because that apartment had more than three closed cases of the same issue type in the past year.
-                  The apartment is {!@variables.apartment_name}. The id is already bound. Do not pass a different Id. Do not order a key fob. Do not unlock a door.
+            if @variables.apartment_id != "" and @variables.is_valid_user == True and @variables.is_active_tenant == True and @variables.request_kind == "confirm" and @variables.place_keyfob_now != True and @variables.keyfob_offered != True and @variables.case_allowed == True and @variables.handoff_due != True and @variables.filed_case_number == "":
+                run @actions.classify_issue_type
+                    with "Input:Resident_Message" = @variables.last_problem_message
+                    set @variables.issue_type = @outputs.promptResponse
+            if @variables.apartment_id != "" and @variables.request_kind == "confirm" and @variables.case_allowed == True and @variables.handoff_due != True and @variables.filed_case_number == "" and @variables.issue_type != "NoPower" and @variables.issue_type != "FaucetLeak":
+                set @variables.issue_type = "Other"
+            if @variables.apartment_id != "" and @variables.is_valid_user == True and @variables.is_active_tenant == True and @variables.request_kind == "confirm" and @variables.place_keyfob_now != True and @variables.keyfob_offered != True and @variables.case_allowed == True and @variables.handoff_due != True and @variables.filed_case_number == "":
+                run @actions.create_maintenance_case
+                    with is_valid_user = @variables.is_valid_user
+                    with is_active_tenant = @variables.is_active_tenant
+                    with account_id = @variables.account_id
+                    with apartment_id = @variables.apartment_id
+                    with messaging_session_id = @variables.session_id
+                    with issue_type = @variables.issue_type
+                    with description = @variables.last_problem_message
+                    set @variables.filed_case_number = @outputs.case_number
+                    set @variables.filed_case_priority = @outputs.priority
+                    set @variables.recommend_replacement = @outputs.recommend_replacement
+            if @variables.apartment_id != "" and @variables.request_kind == "confirm" and @variables.place_keyfob_now != True and @variables.keyfob_offered != True and @variables.case_allowed == True and @variables.handoff_due != True and @variables.filed_case_number != "":
+                | The maintenance request is filed. Say exactly: I have filed a maintenance request for you. The case number is {!@variables.filed_case_number} and the priority is {!@variables.filed_case_priority}.
+                  If recommend_replacement is true, add: Replacement is recommended because this apartment has had more than three closed cases of the same type in the past year.
+                  Do not call create_maintenance_case. Do not call escalate_to_human. Do not repeat the article answer. Do not search articles.
             if @variables.apartment_id != "" and @variables.is_valid_user == True and @variables.is_active_tenant == True and @variables.request_kind == "confirm" and @variables.place_keyfob_now != True and @variables.keyfob_offered != True and @variables.case_allowed != True:
                 | There is no pending key fob order and no maintenance request waiting to be filed. Ask what they want help with. Do not search articles. Do not order a key fob. Do not unlock a door.
             if @variables.apartment_id != "" and @variables.is_valid_user == True and @variables.is_active_tenant == True and @variables.request_kind == "maintenance" and @variables.case_allowed != True and @variables.keyfob_offered != True:
@@ -414,12 +436,18 @@ subagent concierge:
                     with unused = "now"
                     set @variables.within_hours = @outputs.within_hours
                 set @variables.article_delivered = True
+            if @variables.apartment_id != "" and @variables.is_valid_user == True and @variables.is_active_tenant == True and @variables.request_kind == "maintenance" and @variables.case_allowed == True and @variables.keyfob_offered != True and @variables.handoff_due != True:
+                run @actions.classify_resident_sentiment
+                    with "Input:Resident_Message" = @system_variables.user_input
+                    set @variables.sentiment_label = @outputs.promptResponse
+            if @variables.apartment_id != "" and @variables.request_kind == "maintenance" and @variables.keyfob_offered != True and @variables.handoff_due != True:
+                set @variables.last_problem_message = @system_variables.user_input
+                set @variables.filed_case_number = ""
+                set @variables.filed_case_priority = ""
 
             if @variables.apartment_id != "" and @variables.request_kind == "maintenance" and @variables.keyfob_offered != True and @variables.sentiment_label == "upset":
                 set @variables.can_file = True
             if @variables.apartment_id != "" and @variables.request_kind == "maintenance" and @variables.keyfob_offered != True and @variables.case_allowed == True:
-                set @variables.can_file = True
-            if @variables.apartment_id != "" and @variables.request_kind == "confirm" and @variables.keyfob_offered != True and @variables.place_keyfob_now != True and @variables.case_allowed == True:
                 set @variables.can_file = True
             if @variables.apartment_id != "" and @variables.is_valid_user == True and @variables.is_active_tenant == True and @variables.request_kind == "human" and @variables.keyfob_offered != True:
                 run @actions.check_resident_support_hours
@@ -470,7 +498,7 @@ subagent concierge:
                   Do not call escalate_to_human. Do not say that someone is joining.
                   Say that no resident specialist is on duty, and that a person will take the case when resident support hours resume.
             if @variables.apartment_id != "" and @variables.request_kind == "maintenance" and @variables.keyfob_offered != True and @variables.sentiment_label == "upset" and @variables.within_hours != True:
-                | The resident articles are below. Pick the one article that matches the resident's problem, answer only from that article, and name its title as it appears after Article:. If this text is empty, or no article matches, say the resident article was not found. Do not write your own faucet advice. Do not invent a title such as Leaking Faucet. Do not tell the resident to check the handle. Do not invent a cause, a washer, a cartridge, a step, a dollar amount, a phone number, or a repair time. Do not call the issue high priority, urgent, or low priority yourself. The only priority you mention is the case priority from the action.
+                | The resident articles are below. Pick the one article that matches the resident's problem, answer only from that article, and end the answer with a line that starts with Source: followed by that article's Link: value copied exactly, for example Source: [Reporting a dripping faucet or other routine repair](https://...). Never write or change a URL yourself. If this text is empty, or no article matches, say the resident article was not found. Do not write your own faucet advice. Do not invent a title such as Leaking Faucet. Do not tell the resident to check the handle. Do not invent a cause, a washer, a cartridge, a step, a dollar amount, a phone number, or a repair time. Do not call the issue high priority, urgent, or low priority yourself. The only priority you mention is the case priority from the action.
                   {!@variables.article_results}
                   This resident is upset, and resident support is outside business hours.
                   Acknowledge the issue in the resident's words.
@@ -483,7 +511,7 @@ subagent concierge:
                   A routine faucet is not the 24/7 hotline. Mention the hotline only when the retrieved text says this situation is an emergency.
                   The apartment is {!@variables.apartment_name}. The id is already bound. Do not pass a different Id.
             else if @variables.apartment_id != "" and @variables.request_kind == "maintenance" and @variables.keyfob_offered != True and @variables.sentiment_label == "upset" and @variables.within_hours == True:
-                | The resident articles are below. Pick the one article that matches the resident's problem, answer only from that article, and name its title as it appears after Article:. If this text is empty, or no article matches, say the resident article was not found. Do not write your own faucet advice. Do not invent a title such as Leaking Faucet. Do not tell the resident to check the handle. Do not invent a cause, a washer, a cartridge, a step, a dollar amount, a phone number, or a repair time. Do not call the issue high priority, urgent, or low priority yourself. The only priority you mention is the case priority from the action.
+                | The resident articles are below. Pick the one article that matches the resident's problem, answer only from that article, and end the answer with a line that starts with Source: followed by that article's Link: value copied exactly, for example Source: [Reporting a dripping faucet or other routine repair](https://...). Never write or change a URL yourself. If this text is empty, or no article matches, say the resident article was not found. Do not write your own faucet advice. Do not invent a title such as Leaking Faucet. Do not tell the resident to check the handle. Do not invent a cause, a washer, a cartridge, a step, a dollar amount, a phone number, or a repair time. Do not call the issue high priority, urgent, or low priority yourself. The only priority you mention is the case priority from the action.
                   {!@variables.article_results}
                   This resident is upset, and resident support is within business hours.
                   Acknowledge the issue in the resident's words.
@@ -494,7 +522,7 @@ subagent concierge:
                   Do not call escalate_to_human.
                   The id is already bound. Do not pass a different Id.
             else if @variables.apartment_id != "" and @variables.request_kind == "maintenance" and @variables.keyfob_offered != True and @variables.case_allowed != True:
-                | The resident articles are below. Pick the one article that matches the resident's problem, answer only from that article, and name its title as it appears after Article:. If this text is empty, or no article matches, say the resident article was not found. Do not write your own faucet advice. Do not invent a title such as Leaking Faucet. Do not tell the resident to check the handle. Do not invent a cause, a washer, a cartridge, a step, a dollar amount, a phone number, or a repair time. Do not call the issue high priority, urgent, or low priority yourself. The only priority you mention is the case priority from the action.
+                | The resident articles are below. Pick the one article that matches the resident's problem, answer only from that article, and end the answer with a line that starts with Source: followed by that article's Link: value copied exactly, for example Source: [Reporting a dripping faucet or other routine repair](https://...). Never write or change a URL yourself. If this text is empty, or no article matches, say the resident article was not found. Do not write your own faucet advice. Do not invent a title such as Leaking Faucet. Do not tell the resident to check the handle. Do not invent a cause, a washer, a cartridge, a step, a dollar amount, a phone number, or a repair time. Do not call the issue high priority, urgent, or low priority yourself. The only priority you mention is the case priority from the action.
                   {!@variables.article_results}
                   Do not create a maintenance case on this turn. Do not say a case was filed. Do not hand off to a person.
                   If the text does not cover the question, say that and do not invent an answer.
@@ -503,7 +531,8 @@ subagent concierge:
             else if @variables.apartment_id != "" and @variables.request_kind == "maintenance" and @variables.keyfob_offered != True and @variables.case_allowed == True:
                 | This resident already received a resident-article answer. The apartment is {!@variables.apartment_name}.
                   Call create_maintenance_case only when this message explicitly asks to file, submit, or open a maintenance request, or confirms that you should file one.
-                  Describing a leak, a drip, or a power problem is not a request to file. For a new question, answer only from the one matching article below and name its title. Do not create a case. Do not hand off to a person.
+                  Describing a leak, a drip, or a power problem is not a request to file. For a new question, answer only from the one matching article below, and end the answer with a line that starts with Source: followed by that article's Link: value copied exactly. Never write or change a URL yourself. Do not create a case on this turn unless this message explicitly asks to file one or confirms that you should. Do not hand off to a person.
+                  After the article answer and the Source line, ask exactly: Would you like me to file a maintenance request for this?
                   {!@variables.article_results}
                   If you file, pass issue_type as FaucetLeak, NoPower, or Other. Anything else is Other. Write the description from the resident's words. Do not choose the priority yourself.
                   Repeat the case number and priority from the action. If recommend_replacement is true, say replacement is recommended because that apartment had more than three closed cases of the same issue type in the past year.
@@ -578,6 +607,9 @@ subagent concierge:
                 with messaging_session_id = @variables.session_id
                 with issue_type = ...
                 with description = ...
+                set @variables.filed_case_number = @outputs.case_number
+                set @variables.filed_case_priority = @outputs.priority
+                set @variables.recommend_replacement = @outputs.recommend_replacement
             escalate_to_human: @utils.escalate
                 description: "Ask a resident specialist to join. Use only while resident support is within business hours, and only when the resident is upset or explicitly asked for a person. Do not say that a person has already joined."
                 available when @variables.can_escalate == True
@@ -660,7 +692,7 @@ subagent concierge:
         get_resident_articles:
             description: "Returns the title, question, and answer of each published resident article."
             label: "Get Resident Articles"
-            target: "flow://Get_Resident_Articles"
+            target: "flow://Get_Resident_Articles_With_Links"
             include_in_progress_indicator: True
             progress_indicator_message: "Checking the resident articles..."
             inputs:

@@ -247,38 +247,52 @@ subagent property_ops:
                 | {!@variables.last_apartment_name} in {!@variables.last_city} has no payment history, so there is no renewal decision. The rent is {!@variables.last_rent}. Write that amount in dollars with two decimals, such as $2,800.00. Do not show the isoCode or any braces. I cannot draft a renewal email for this tenant.
 
             if @variables.last_result_code == "found" and @variables.asked_draft == False and (@variables.last_case_table == "" or @variables.last_case_table is None):
-                | {!@variables.last_apartment_name} in {!@variables.last_city}. Rent {!@variables.last_rent}. Past due {!@variables.last_past_due_count}. Decision {!@variables.last_decision}. Increase {!@variables.last_increase_percent} percent. Notice {!@variables.last_notice_days} days. No cases on that apartment.
-                  Say this line word for word. Write the Past due value as a whole number with no decimal point, such as 0 or 4. The rent is the amount in {!@variables.last_rent}. Write that amount in dollars with two decimals, such as $2,800.00. Do not show the isoCode or any braces.
+                | | Field | Value |
+                  | Apartment | {!@variables.last_apartment_name} in {!@variables.last_city} |
+                  | Rent | {!@variables.last_rent} |
+                  | Past due | {!@variables.last_past_due_count} |
+                  | Decision | {!@variables.last_decision} |
+                  | Increase | {!@variables.last_increase_percent}% |
+                  | Notice | {!@variables.last_notice_days} days |
+                  | Cases | None |
+                  Say this table exactly. Write Past due as a whole number with no decimal point, such as 0 or 4. The Rent value is the amount in {!@variables.last_rent}. Write that amount in dollars with two decimals, such as $2,800.00. Do not show the isoCode or any braces.
 
             if @variables.last_result_code == "found" and @variables.asked_draft == False and @variables.last_case_table != "" and @variables.last_case_table is not None:
-                | {!@variables.last_apartment_name} in {!@variables.last_city}. Rent {!@variables.last_rent}. Past due {!@variables.last_past_due_count}. Decision {!@variables.last_decision}. Increase {!@variables.last_increase_percent} percent. Notice {!@variables.last_notice_days} days. Cases: {!@variables.last_case_table}
-                  Say this line word for word. Write the Past due value as a whole number with no decimal point, such as 0 or 4. The rent is the amount in {!@variables.last_rent}. Write that amount in dollars with two decimals, such as $2,800.00. Do not show the isoCode or any braces.
+                | | Field | Value |
+                  | Apartment | {!@variables.last_apartment_name} in {!@variables.last_city} |
+                  | Rent | {!@variables.last_rent} |
+                  | Past due | {!@variables.last_past_due_count} |
+                  | Decision | {!@variables.last_decision} |
+                  | Increase | {!@variables.last_increase_percent}% |
+                  | Notice | {!@variables.last_notice_days} days |
+                  | Cases | {!@variables.last_case_table} |
+                  Say this table exactly. Write Past due as a whole number with no decimal point, such as 0 or 4. The Rent value is the amount in {!@variables.last_rent}. Write that amount in dollars with two decimals, such as $2,800.00. Do not show the isoCode or any braces.
 
             if @variables.last_result_code == "found" and @variables.asked_draft == True and @variables.last_contact_id != "" and @variables.last_contact_id is not None and @variables.last_decision == "StandardRenewal":
                 run @actions.DraftOrReviseEmail
                     with recordId = @variables.last_contact_id
-                    with userInput = "Write a renewal email. The tone is professional and warm. Thank the tenant for paying on time and invite them to renew. The rent stays the same. Address the tenant by name. Keep it short. Do not state any rent amount, date, fee, or reason that is not given here. Do not mention cases. Do not ask the tenant to do anything except reply with any questions, and add no other advice or request. Sign off as Pacific Haven Property Management."
+                    with userInput = "Write a renewal email. The tone is professional and warm. Thank the tenant for paying on time and invite them to renew. The current monthly rent is {!@variables.last_rent} — write this as dollars with two decimals, such as $2,800.00, no isoCode or braces. The rent stays the same. Address the tenant by name. Keep it short. Do not state any date, fee, or reason that is not given here. Do not mention cases. Do not ask the tenant to do anything except reply with any questions, and add no other advice or request. Sign off as Pacific Haven Property Management."
                     set @variables.last_email = @outputs.generatedEmail
                     set @variables.last_email_ran = True
 
             if @variables.last_result_code == "found" and @variables.asked_draft == True and @variables.last_contact_id != "" and @variables.last_contact_id is not None and @variables.last_decision == "RenewalIncrease":
                 run @actions.DraftOrReviseEmail
                     with recordId = @variables.last_contact_id
-                    with userInput = "Write a renewal email. The tone is strict but professional. Say that some rent payments were late. Offer a renewal at a monthly rent 10 percent higher than the current rent. Do not calculate the new rent. Address the tenant by name. Keep it short. Do not state any rent amount, date, fee, or reason that is not given here. Do not mention cases. Do not ask the tenant to do anything except reply with any questions, and add no other advice or request. Sign off as Pacific Haven Property Management."
+                    with userInput = "Write a renewal email. The tone is strict but professional. Say that some rent payments were late. The current monthly rent is {!@variables.last_rent} — write this as dollars with two decimals, such as $2,800.00, no isoCode or braces. Offer a renewal at 10 percent higher than the current rent — calculate the new monthly rent as current rent × 1.1 and state it in dollars with two decimals. Address the tenant by name. Keep it short. Do not state any date, fee, or reason that is not given here. Do not mention cases. Do not ask the tenant to do anything except reply with any questions, and add no other advice or request. Sign off as Pacific Haven Property Management."
                     set @variables.last_email = @outputs.generatedEmail
                     set @variables.last_email_ran = True
 
             if @variables.last_result_code == "found" and @variables.asked_draft == True and @variables.last_contact_id != "" and @variables.last_contact_id is not None and @variables.last_decision == "RenewalNoIncrease":
                 run @actions.DraftOrReviseEmail
                     with recordId = @variables.last_contact_id
-                    with userInput = "Write a renewal email. The tone is strict but professional. Say that some rent payments were late. Offer a renewal with no rent increase: the monthly rent stays the same. Do not mention any notice period, deadline, or number of days. Address the tenant by name. Keep it short. Do not state any rent amount, date, fee, or reason that is not given here. Do not mention cases. Do not ask the tenant to do anything except reply with any questions, and add no other advice or request. Sign off as Pacific Haven Property Management."
+                    with userInput = "Write a renewal email. The tone is strict but professional. Say that some rent payments were late. The current monthly rent is {!@variables.last_rent} — write this as dollars with two decimals, such as $2,800.00, no isoCode or braces. Offer a renewal with no rent increase: the monthly rent stays the same. Do not mention any notice period, deadline, or number of days. Address the tenant by name. Keep it short. Do not state any date, fee, or reason that is not given here. Do not mention cases. Do not ask the tenant to do anything except reply with any questions, and add no other advice or request. Sign off as Pacific Haven Property Management."
                     set @variables.last_email = @outputs.generatedEmail
                     set @variables.last_email_ran = True
 
             if @variables.last_result_code == "found" and @variables.asked_draft == True and @variables.last_contact_id != "" and @variables.last_contact_id is not None and @variables.last_decision == "Decline":
                 run @actions.DraftOrReviseEmail
                     with recordId = @variables.last_contact_id
-                    with userInput = "Write an email. The tone is polite and professional. Say that the lease will not be renewed, and that the decision is based on the rent payment history. Do not offer another rent, apartment, or renewal. Address the tenant by name. Keep it short. Do not state any rent amount, date, fee, or reason that is not given here. Do not mention cases. Do not ask the tenant to do anything except reply with any questions, and add no other advice or request. Sign off as Pacific Haven Property Management."
+                    with userInput = "Write an email. The tone is polite and professional. Say that the lease will not be renewed, and that the decision is based on the rent payment history. The current monthly rent is {!@variables.last_rent} — write this as dollars with two decimals, such as $2,800.00, no isoCode or braces. Do not offer another rent, apartment, or renewal. Address the tenant by name. Keep it short. Do not state any date, fee, or reason that is not given here. Do not mention cases. Do not ask the tenant to do anything except reply with any questions, and add no other advice or request. Sign off as Pacific Haven Property Management."
                     set @variables.last_email = @outputs.generatedEmail
                     set @variables.last_email_ran = True
 

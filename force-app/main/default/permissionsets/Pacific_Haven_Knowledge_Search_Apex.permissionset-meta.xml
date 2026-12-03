@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>PacificHavenKnowledgeSearch</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>PacificHavenResidentKnowledgeSearch</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>Lets an agent user run the PacificHavenKnowledgeSearch and PacificHavenResidentKnowledgeSearch Apex actions (Data Cloud hybrid search over the Pacific Haven articles).</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Pacific Haven Knowledge Search Apex</label>
+</PermissionSet>

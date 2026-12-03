@@ -504,13 +504,6 @@
         </filters>
         <filters>
             <field>Available_Date__c</field>
-            <operator>GreaterThanOrEqualTo</operator>
-            <value>
-                <elementReference>week_start</elementReference>
-            </value>
-        </filters>
-        <filters>
-            <field>Available_Date__c</field>
             <operator>LessThanOrEqualTo</operator>
             <value>
                 <elementReference>week_end</elementReference>

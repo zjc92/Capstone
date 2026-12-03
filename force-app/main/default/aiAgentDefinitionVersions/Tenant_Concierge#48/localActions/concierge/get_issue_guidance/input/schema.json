@@ -1,0 +1,21 @@
+{
+  "required" : [ "apartment_id", "issue_type" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "apartment_id" : {
+      "title" : "Apartment Id",
+      "description" : "Occupied apartment Id selected by the script.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "issue_type" : {
+      "title" : "Issue Type",
+      "description" : "FaucetLeak, NoPower, or Other.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}
